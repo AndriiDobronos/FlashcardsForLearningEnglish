@@ -52,6 +52,7 @@ using (archived_at is null);
 
 drop policy if exists "Users update own cards" on public.cards;
 drop policy if exists "Owners and admins update cards" on public.cards;
+grant update on table public.cards to authenticated;
 create policy "Owners and admins update cards"
 on public.cards
 for update

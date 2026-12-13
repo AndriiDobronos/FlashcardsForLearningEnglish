@@ -18,11 +18,17 @@ export default function StudyPage() {
   const [syncMessage, setSyncMessage] = useState("");
   const [isAdvancing, setIsAdvancing] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<"left" | "right" | null>(null);
+  const [showIntro, setShowIntro] = useState(true);
   const transitionLock = useRef(false);
   const touchStartX = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const card = useMemo(() => cards[0] ?? seedCards[0], [cards]);
   const direction: Direction = nextDirection(progress, card.id);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowIntro(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -72,7 +78,9 @@ export default function StudyPage() {
   }, [card.en]);
 
   const englishVisible = (direction === "en-uk" && !flipped) || (direction === "uk-en" && flipped);
-  const isSentence = /[.!?]$/.test(card.en.trim()) || card.en.trim().split(/\s+/).length > 6;
+  const displayText = flipped ? (direction === "en-uk" ? card.uk : card.en) : (direction === "en-uk" ? card.en : card.uk);
+  const displayWordCount = displayText.trim().split(/\s+/).filter(Boolean).length;
+  const compactWord = displayText.trim().length > 24 || displayWordCount > 4;
 
   useEffect(() => {
     if (!englishVisible) return;
@@ -167,26 +175,27 @@ export default function StudyPage() {
   };
 
   return (
-    <div className="study-layout">
+    <div className="study-layout study-page-content">
       <div className="eyebrow">Сесія на сьогодні</div>
-      <h2>Тримай ритм</h2>
-      <div className="flashcard-deck">
-        <div className="deck-card deck-card-back deck-card-1" aria-hidden="true" />
-        <div className="deck-card deck-card-back deck-card-2" aria-hidden="true" />
-        <div className="deck-card deck-card-back deck-card-3" aria-hidden="true" />
-        <div className={`flashcard${swipeDirection ? ` swipe-${swipeDirection}` : ""}`} onClick={flipCard} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          <div className="emoji" aria-hidden="true">{card.emoji}</div>
-          <div className="word">{flipped ? (direction === "en-uk" ? card.uk : card.en) : (direction === "en-uk" ? card.en : card.uk)}</div>
-          {englishVisible && !isSentence && <div className="hint">{card.example}</div>}
-          {englishVisible && <button type="button" className="repeat-speech" onClick={(event) => { event.stopPropagation(); speakEnglish(); }} aria-label="Прослухати англійською ще раз">🔊</button>}
-          {flipped && <div className="desktop-card-actions" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
-            <button className="card-chevron left" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); triggerReview(false); }} aria-label="Ще не знаю">‹</button>
-            <button className="card-chevron right" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); triggerReview(true); }} aria-label="Знаю">›</button>
-          </div>}
-        </div>
+      <div className="study-stage">
+        {showIntro ? <div className="study-intro" aria-live="polite">Тримай ритм</div> : <div className="flashcard-deck">
+          <div className="deck-card deck-card-back deck-card-1" aria-hidden="true" />
+          <div className="deck-card deck-card-back deck-card-2" aria-hidden="true" />
+          <div className="deck-card deck-card-back deck-card-3" aria-hidden="true" />
+          <div className={`flashcard${swipeDirection ? ` swipe-${swipeDirection}` : ""}`} onClick={flipCard} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+            <div className="emoji" aria-hidden="true">{card.emoji}</div>
+            <div className={`word${compactWord ? " compact" : ""}`}>{displayText}</div>
+            {englishVisible && <div className="hint">{card.example}</div>}
+            {englishVisible && <button type="button" className="repeat-speech" onClick={(event) => { event.stopPropagation(); speakEnglish(); }} aria-label="Прослухати англійською ще раз">🔊</button>}
+            {flipped && <div className="desktop-card-actions" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
+              <button className="card-chevron left" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); triggerReview(false); }} aria-label="Ще не знаю">‹</button>
+              <button className="card-chevron right" type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); triggerReview(true); }} aria-label="Знаю">›</button>
+            </div>}
+          </div>
+        </div>}
       </div>
-      {syncMessage && <p role="status" style={{ color: "#9a3412" }}>{syncMessage}</p>}
-      <div className="mobile-actions">{flipped && <><button className="swipe no" onClick={() => triggerReview(false)} aria-label="Ще не знаю">←</button><button className="swipe yes" onClick={() => triggerReview(true)} aria-label="Знаю">→</button></>}</div>
+      {!showIntro && syncMessage && <p role="status" className="study-sync-message">{syncMessage}</p>}
+      {!showIntro && <div className="mobile-actions">{flipped && <><button className="swipe no" onClick={() => triggerReview(false)} aria-label="Ще не знаю">←</button><button className="swipe yes" onClick={() => triggerReview(true)} aria-label="Знаю">→</button></>}</div>}
       <Link href="/" className="eyebrow">← До прогресу</Link>
     </div>
   );
